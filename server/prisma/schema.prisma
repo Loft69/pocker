@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int         @id @default(autoincrement())
+  login     String      @unique
+  email     String      @unique
+  passHash  String
+  role      String      @default("player")
+  nick      String?
+  firstName String    @default("")
+  lastName  String    @default("")
+  blocked   Boolean     @default(false)
+  fails     Int         @default(0)
+  lockUntil DateTime?
+  rating    Int         @default(0)
+  createdAt DateTime    @default(now())
+  entries   Entry[]
+  logs      RatingLog[]
+}
+model RatingLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  oldV      Int
+  newV      Int
+  reason    String
+  authorId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+model Tournament {
+  id         Int      @id @default(autoincrement())
+  title      String
+  startsAt   DateTime
+  stack      Int      @default(25000)
+  maxPlayers Int      @default(20)
+  status     String   @default("registration")
+  entries    Entry[]
+  events     Event[]
+  tables     PokerTable[]
+  timer      GameTimer?
+}
+model Entry {
+  id           Int        @id @default(autoincrement())
+  tournamentId Int
+  userId       Int
+  place        Int?
+  timeoutUntil DateTime?
+  tableId      Int?
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  user         User       @relation(fields: [userId], references: [id])
+  table        PokerTable? @relation(fields: [tableId], references: [id])
+  @@unique([tournamentId, userId])
+}
+model Event {
+  id           Int        @id @default(autoincrement())
+  tournamentId Int
+  userId       Int
+  type         String
+  amount       Int        @default(0)
+  comment      String     @default("")
+  createdAt    DateTime   @default(now())
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+}
+model GameTimer {
+  id           Int        @id @default(autoincrement())
+  tournamentId Int        @unique
+  levels       String     @db.Text
+  i            Int        @default(0)
+  running      Boolean    @default(false)
+  endsAt       DateTime?
+  leftMs       Int
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+}
+model Audit {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  action    String
+  details   String   @db.Text
+  createdAt DateTime @default(now())
+}
+model Setting {
+  key   String @id
+  value String @db.Text
+}
+model PokerTable {
+  id           Int        @id @default(autoincrement())
+  tournamentId Int
+  name         String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  entries      Entry[]
+}
